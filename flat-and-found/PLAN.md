@@ -22,7 +22,7 @@ Flat & Found is a swipe-based app for finding flatmates and rooms in India, buil
 ## Navigation (Expo Router, `src/app/`)
 ```
 _layout.tsx                 Root Stack; guards: signed-out → (auth), no profile → (onboarding), else (tabs)
-(auth)/welcome.tsx          App intro + "Continue with phone"
+(auth)/welcome.tsx          Illustration, headline, highlights + "Continue with phone"
 (auth)/phone.tsx            +91 phone input
 (auth)/verify.tsx           6-digit OTP
 (onboarding)/age-terms.tsx  Date of birth (blocks under 18) + accept Terms
@@ -31,7 +31,7 @@ _layout.tsx                 Root Stack; guards: signed-out → (auth), no profil
 (onboarding)/location.tsx   Location permission + state / city / area dropdowns
 (onboarding)/preferences.tsx Budget slider (seeker) or rent (lister) in ₹; flatmate gender;
                             sleep, tidiness, smoking, drinking, food, pets dropdowns
-(onboarding)/photos.tsx     Listers only: up to 4 place photos
+(onboarding)/photos.tsx     Listers only: 1 to 4 place photos (at least one required)
 (tabs)/_layout.tsx          NativeTabs: Discover, Matches, Profile (labelled expo-symbols icons)
 (tabs)/discover/index.tsx   Swipe deck + Pass/Like buttons
 (tabs)/matches/index.tsx    Match list (last message preview)
@@ -75,7 +75,7 @@ Replace the starter `index.tsx`, `explore.tsx` and `app-tabs.tsx`. Use `Stack.Pr
 
 ## Milestones (each one ends with a check on your phone)
 1. **Clean base**: theme colours, light mode, three labelled tabs with placeholder screens, Jest (`jest-expo`) + `npm test`, ESLint via `npx expo lint`. *Phone: open in Expo Go, switch tabs.*
-2. **Onboarding UI (fake)**: welcome → phone → OTP (fake code 123456) → DOB/terms → role → basics → location dropdowns → preferences → photos (listers only, picker, kept on the phone). *Phone: an under-18 date is blocked; a seeker skips photos; the rupee slider works.*
+2. **Onboarding UI (fake)**: welcome → phone → OTP (fake code 123456) → DOB/terms → role → basics → location dropdowns → preferences → photos (listers only, at least one, picker, kept on the phone). *Phone: an under-18 date is blocked; a seeker skips photos; the rupee slider works.*
 3. **Score + swipe deck (fake)**: `score.ts` with tests; the card follows your finger and tilts, Like/Pass labels fade in, flies off past ⅓ of the width or on a flick, otherwise springs back; tap the photo sides; View profile (lifestyle conflicts shown clearly); buttons; seeker card layout; empty and loading states. *Phone: swipe through the fake profiles, turn on reduce motion and check.*
 4. **Match + chat UI (fake)**: some fake profiles "like you back" → match modal → Matches list → chat with fake replies. *Phone: Start chat / Keep looking.*
 5. **Profile + safety UI (fake)**: edit profile, settings, report sheet, block (hides the user), unmatch, delete-account confirmation. *Phone: a blocked user disappears from Discover and Matches.*

@@ -14,6 +14,10 @@ jest.mock('@expo/ui/community/datetime-picker', () => {
   };
 });
 
+jest.mock('expo-image-picker', () => ({
+  launchImageLibraryAsync: async () => ({ canceled: false, assets: [{ uri: 'file:///room.jpg' }] }),
+}));
+
 jest.mock('@/components/BudgetSlider', () => ({ BudgetSlider: () => null }));
 
 const press = (name: string) => fireEvent.press(screen.getByRole('button', { name }));
@@ -73,6 +77,18 @@ async function fillUpToPreferences(role: 'I have a place' | 'I’m looking') {
   await pick('How do you feel about pets?', 'No pet, but I love them');
 }
 
+test('the welcome screen introduces the app', async () => {
+  await renderRouter('./src/app');
+  for (const text of [
+    'Find a flat. Find your people.',
+    'Match on habits',
+    'Chat after a mutual like',
+    'Your address stays private',
+  ]) {
+    expect(screen.getByText(text)).toBeTruthy();
+  }
+});
+
 test('a wrong phone number or code does not sign in', async () => {
   await renderRouter('./src/app');
   await press('Continue with phone');
@@ -113,12 +129,19 @@ test('a seeker skips photos and reaches Discover', async () => {
   });
 });
 
-test('a lister is asked for photos before Discover', async () => {
+test('a lister needs at least one photo before Discover', async () => {
   await fillUpToPreferences('I have a place');
   await press('Continue');
   expect(screen).toHavePathname('/photos');
   await press('Finish');
+  expect(screen).toHavePathname('/photos');
+
+  await press('Add photos');
+  await press('Finish');
 
   expect(screen).toHavePathname('/discover');
-  expect(getSavedProfile()).toMatchObject({ role: 'lister' });
+  expect(getSavedProfile()).toMatchObject({
+    role: 'lister',
+    placePhotos: ['file:///room.jpg'],
+  });
 });
