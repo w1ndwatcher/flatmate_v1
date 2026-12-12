@@ -2,6 +2,8 @@ import { NativeTabs } from 'expo-router/native-tabs';
 
 import { Colors } from '@/constants/theme';
 
+export const unstable_settings = { anchor: 'discover' };
+
 export default function TabsLayout() {
   return (
     <NativeTabs

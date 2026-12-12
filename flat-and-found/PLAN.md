@@ -6,9 +6,10 @@ Flat & Found is a swipe-based app for finding flatmates and rooms in India, buil
 **Decisions made**
 - OTP: Supabase's free **test phone numbers** (fixed OTP) until just before launch. Choosing a paid SMS provider (MSG91, Twilio, etc.) and DLT registration comes at the release milestone, and I'll ask you first.
 - **Gender + flatmate-gender preference** (male / female / any) is added. It is a strict filter, not part of the score.
+- **Lifestyle answers** say what I do and, in some, what I accept. They never hide anyone: a broken strict choice scores 0 for that topic and the profile clearly shows the conflict. Rules are in the matching skill.
 - Places: all states, plus **a few metros with their main areas** in a static file in the app (`src/data/places.ts`).
 - Nearby: **rough GPS rounded to about 1 km**, stored in a private table. Only the server uses it, to sort the feed. Other users see only the area name.
-- Project rules (skills): colours #E8A2A2 / #A0C3D2 / #EAE0DA plus white and black, with black text. Tabs are Discover, Matches and Profile. Seekers are paired with listers, and only within the same state. Score weights: budget 30, location 25, cleaning 15, sleep 10, smoking/drinking 10, food/pets 10. Row Level Security on every table. No phone numbers, exact addresses or coordinates are ever shown.
+- Project rules (skills): colours #E8A2A2 / #A0C3D2 / #EAE0DA plus white and black, with black text. Tabs are Discover, Matches and Profile. Seekers are paired with listers, and only within the same state. Score weights: budget 30, location 25, cleaning 15, sleep 10, smoking 5, drinking 5, food 5, pets 5. Row Level Security on every table. No phone numbers, exact addresses or coordinates are ever shown.
 - Light theme only for Phase 1 (the brand colours are light). Set `userInterfaceStyle: "light"` in app.json.
 
 ## Costs (free unless marked)
@@ -29,7 +30,7 @@ _layout.tsx                 Root Stack; guards: signed-out → (auth), no profil
 (onboarding)/basics.tsx     Name, gender, short bio, optional profile photo
 (onboarding)/location.tsx   Location permission + state / city / area dropdowns
 (onboarding)/preferences.tsx Budget slider (seeker) or rent (lister) in ₹; flatmate gender;
-                            sleep, cleaning, smoking, drinking, veg, pets dropdowns
+                            sleep, tidiness, smoking, drinking, food, pets dropdowns
 (onboarding)/photos.tsx     Listers only: up to 4 place photos
 (tabs)/_layout.tsx          NativeTabs: Discover, Matches, Profile (labelled expo-symbols icons)
 (tabs)/discover/index.tsx   Swipe deck + Pass/Like buttons
@@ -38,7 +39,7 @@ _layout.tsx                 Root Stack; guards: signed-out → (auth), no profil
 (tabs)/profile/index.tsx    My profile preview
 (tabs)/profile/edit.tsx     Edit basics / preferences / photos (reuses onboarding forms)
 (tabs)/profile/settings.tsx Blocked users, Terms, Log out, Delete account
-user/[id].tsx               Full profile detail (modal) + Report / Block
+user/[id].tsx               Full profile detail (modal), lifestyle conflicts + Report / Block
 match.tsx                   "It's a match!" modal: Start chat / Keep looking
 report/[id].tsx             Report form sheet: reason chips + optional note
 terms.tsx                   Terms & privacy text
@@ -49,7 +50,7 @@ Replace the starter `index.tsx`, `explore.tsx` and `app-tabs.tsx`. Use `Stack.Pr
 - `src/constants/theme.ts`: brand colours, spacing and radius tokens (replaces the starter colours).
 - `src/components/`: `SwipeCard`, `SwipeDeck` (Reanimated + Gesture Handler, reduce-motion aware), `ScoreBadge`, `ChipSelect`, `Dropdown`, `BudgetSlider` (prefer `@expo/ui` Picker/Slider, which is already installed), `PhotoGrid`, `EmptyState`, `ErrorState`.
 - `src/data/places.ts`: states → cities → areas. `src/data/options.ts`: dropdown values.
-- `src/lib/score.ts`: `compatibilityScore(me, other, distanceBucket)`, which returns 0–100 plus a breakdown. **One function, with unit tests** (`score.test.ts`).
+- `src/lib/score.ts`: `compatibilityScore(me, other, distanceBucket)`, which returns 0–100 plus a breakdown. **One function, with unit tests** (`score-test.ts`). The lifestyle part, `scoreLifestyle`, exists already; budget and location are added in milestone 3.
 - `src/api/`: a single data interface (`auth`, `profiles`, `feed`, `swipes`, `matches`, `messages`, `safety`). It has `fake/` and `supabase/` versions behind one switch, so screens don't change when we connect Supabase.
 - `src/data/fake.ts`: about 15 fake Indian profiles with placeholder images.
 - `src/lib/supabase.ts`: client with the anon key only, from `EXPO_PUBLIC_` env. Never the service role key.
@@ -66,6 +67,7 @@ Replace the starter `index.tsx`, `explore.tsx` and `app-tabs.tsx`. Use `Stack.Pr
 | `blocks` | blocker_id, blocked_id, created_at | Owner manages their own. Blocking also unmatches. |
 | `reports` | id, reporter_id, reported_id, reason, details, created_at | Insert only. Admin reads later. |
 
+- **Lifestyle column values**: sleep `early_same`/`late_same`/`early_any`/`late_any`/`flexible`; cleaning `spotless`/`tidy`/`relaxed`; smoking `no_strict`/`no_ok`/`outside`/`smoker`; drinking `no_strict`/`no_ok`/`occasional`/`often`; diet `veg_strict`/`veg_ok`/`egg`/`nonveg`/`vegan`; pets `have`/`love`/`some`/`none`.
 - **Storage**: buckets `avatars` and `place-photos`, with paths `{user_id}/…`. Owner writes; signed-in users read. Images are resized and re-encoded with `expo-image-manipulator` before upload. This strips GPS EXIF data and keeps storage use low.
 - **`get_discover_feed(limit)`** (SQL, security definer): returns profiles in the same state with the opposite role, where both gender preferences fit. It excludes you, users blocked in either direction and anyone already swiped. It sorts nearest first and returns only a **distance bucket** (<2 / <5 / <10 / 10+ km), never coordinates or exact km. The client computes the score with `score.ts`.
 - **Edge Function `delete-account`**: the service role key lives only on the server. It deletes the auth user, which cascades through all rows and removes their storage files.
@@ -74,7 +76,7 @@ Replace the starter `index.tsx`, `explore.tsx` and `app-tabs.tsx`. Use `Stack.Pr
 ## Milestones (each one ends with a check on your phone)
 1. **Clean base**: theme colours, light mode, three labelled tabs with placeholder screens, Jest (`jest-expo`) + `npm test`, ESLint via `npx expo lint`. *Phone: open in Expo Go, switch tabs.*
 2. **Onboarding UI (fake)**: welcome → phone → OTP (fake code 123456) → DOB/terms → role → basics → location dropdowns → preferences → photos (listers only, picker, kept on the phone). *Phone: an under-18 date is blocked; a seeker skips photos; the rupee slider works.*
-3. **Score + swipe deck (fake)**: `score.ts` with tests; the card follows your finger and tilts, Like/Pass labels fade in, flies off past ⅓ of the width or on a flick, otherwise springs back; tap the photo sides; View profile; buttons; seeker card layout; empty and loading states. *Phone: swipe through the fake profiles, turn on reduce motion and check.*
+3. **Score + swipe deck (fake)**: `score.ts` with tests; the card follows your finger and tilts, Like/Pass labels fade in, flies off past ⅓ of the width or on a flick, otherwise springs back; tap the photo sides; View profile (lifestyle conflicts shown clearly); buttons; seeker card layout; empty and loading states. *Phone: swipe through the fake profiles, turn on reduce motion and check.*
 4. **Match + chat UI (fake)**: some fake profiles "like you back" → match modal → Matches list → chat with fake replies. *Phone: Start chat / Keep looking.*
 5. **Profile + safety UI (fake)**: edit profile, settings, report sheet, block (hides the user), unmatch, delete-account confirmation. *Phone: a blocked user disappears from Discover and Matches.*
 6. **Supabase setup + real login**: free project, `npx supabase` CLI, migrations + RLS pushed, test phone numbers, session kept after restart, guarded routes. *Phone: log in with a test number, close the app, reopen it, still logged in.*

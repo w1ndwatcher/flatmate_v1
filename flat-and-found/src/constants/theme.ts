@@ -4,6 +4,8 @@ export const Colors = {
   background: '#EAE0DA',
   surface: '#FFFFFF',
   text: '#000000',
+  /** Dims the screen behind a bottom sheet. */
+  scrim: '#00000066',
 } as const;
 
 export const Spacing = {
